@@ -1,12 +1,41 @@
 package com.phicdy.totoanticipation
 
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import com.phicdy.totoanticipation.advertisement.AdProvider
+import com.phicdy.totoanticipation.feature.gamelist.GameListViewModel
+import com.phicdy.totoanticipation.resource.TotoAnticipationTheme
+import com.phicdy.totoanticipation.setting.SettingViewModel
+import dagger.android.AndroidInjection
+import javax.inject.Inject
+import javax.inject.Provider
 
-class GameListActivity : AppCompatActivity() {
+class GameListActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var adProvider: AdProvider
+
+    @Inject
+    lateinit var gameListViewModel: Provider<GameListViewModel>
+
+    @Inject
+    lateinit var settingViewModel: Provider<SettingViewModel>
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AndroidInjection.inject(this)
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_game_list)
+        setContent {
+            TotoAnticipationTheme {
+                TotoAnticipationNavHost(
+                    adProvider = adProvider,
+                    gameListViewModel = gameListViewModel,
+                    settingViewModel = settingViewModel,
+                    onFinish = ::finish
+                )
+            }
+        }
     }
 }

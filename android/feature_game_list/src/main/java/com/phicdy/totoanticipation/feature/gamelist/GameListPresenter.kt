@@ -19,9 +19,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executor
-import javax.inject.Inject
 
-class GameListPresenter @Inject constructor(
+class GameListPresenter(
     private val view: GameListView,
     private val jLeagueRepository: JLeagueRepository,
     private val rakutenTotoRepository: RakutenTotoRepository,

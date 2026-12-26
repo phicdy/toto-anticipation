@@ -38,12 +38,6 @@ class SettingPresenterTest {
     }
 
     @Test
-    fun whenActivityCreatedListenerIsInited() {
-        presenter.activityCreate()
-        assertTrue(view.isListenerInited)
-    }
-
-    @Test
     fun whenActivityCreatedDeadlineNotifyCheckIsCheckedIfEnabled() {
         settingStorage.isDeadlineNotify = true
         presenter.activityCreate()
@@ -78,17 +72,12 @@ class SettingPresenterTest {
     private inner class MockView : SettingView {
 
         var isViewInited = false
-        var isListenerInited = false
         var isDeadLineNotifyChecked = false
         var isLicenseActivityOpened = false
 
         override fun initView(isDeadlineNotify: Boolean) {
             this.isDeadLineNotifyChecked = isDeadlineNotify
             isViewInited = true
-        }
-
-        override fun initListener() {
-            isListenerInited = true
         }
 
         override fun goToLicenseActivity() {

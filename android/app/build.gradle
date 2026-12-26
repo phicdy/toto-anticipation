@@ -1,13 +1,18 @@
 plugins {
+    id 'org.jetbrains.kotlin.plugin.compose'
     id 'com.android.application'
     id 'kotlin-android'
     id 'jacoco'
-    id 'androidx.navigation.safeargs.kotlin'
     id 'com.google.firebase.crashlytics'
     alias(libs.plugins.google.ksp)
+    id 'org.jetbrains.kotlin.plugin.serialization'
 }
 
 android {
+    buildFeatures {
+        compose = true
+    }
+
     defaultConfig {
         applicationId "com.phicdy.totoanticipation"
         vectorDrawables.useSupportLibrary = true
@@ -49,6 +54,7 @@ dependencies {
     implementation project(':feature_toto_anticipation')
     implementation project(':intent_provider')
     implementation project(':repository')
+    implementation project(':resource')
     implementation project(':scheduler')
     implementation project(':storage')
     implementation project(':storage_impl')
@@ -57,14 +63,15 @@ dependencies {
     implementation libs.coroutines.core
     implementation libs.coroutines.android
 
-    implementation libs.navigation.fragment
-    implementation libs.navigation.ui
-
-    implementation libs.preference
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.material3
+    implementation libs.activity.compose
+    implementation libs.lifecycle.viewmodel.compose
+    implementation libs.navigation.compose
+    implementation libs.serialization.core
 
     implementation libs.dagger
     implementation libs.dagger.android
-    implementation libs.dagger.android.support
     ksp libs.dagger.compiler
     ksp libs.dagger.android.processor
 

@@ -1,8 +1,13 @@
 plugins {
+    id 'org.jetbrains.kotlin.plugin.compose'
     alias(libs.plugins.google.ksp)
 }
 
 android {
+    buildFeatures {
+        compose = true
+    }
+
     buildTypes {
         release {
             minifyEnabled false
@@ -17,12 +22,13 @@ dependencies {
     implementation project(':resource')
     implementation project(':storage')
 
-    implementation libs.appcompat
-    implementation libs.material
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.material3
+    implementation libs.activity.compose
+    implementation libs.lifecycle.runtime.compose
 
     implementation libs.dagger
     implementation libs.dagger.android
-    implementation libs.dagger.android.support
     ksp libs.dagger.compiler
     ksp libs.dagger.android.processor
 

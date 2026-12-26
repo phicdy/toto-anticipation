@@ -28,7 +28,6 @@ toto anticipation is helper app to anticipate toto
 * [Kotlin Coroutines](https://github.com/Kotlin/kotlinx.coroutines)
 * [Retrofit](https://github.com/square/retrofit)
 * [Jsoup](https://github.com/jhy/jsoup/)
-* [SmoothProgressBar](https://github.com/castorflex/SmoothProgressBar)
 * [gson](https://github.com/google/gson)
 
 ## License

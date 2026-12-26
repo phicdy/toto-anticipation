@@ -13,5 +13,4 @@ dependencies {
     implementation project(':storage')
 
     implementation libs.gson
-    implementation libs.preference
 }
