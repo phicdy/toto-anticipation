@@ -12,6 +12,7 @@ import com.phicdy.totoanticipation.domain.Game
 import com.phicdy.totoanticipation.feature.gamelist.GameListFragmentDirections
 import com.phicdy.totoanticipation.feature.totoanticipation.TotoAnticipationActivity
 import com.phicdy.totoanticipation.intentprovider.IntentProvider
+import com.phicdy.totoanticipation.scheduler.DeadlineAlarm
 import com.phicdy.totoanticipation.storage.GameListStorage
 import com.phicdy.totoanticipation.storage.SettingStorage
 import com.phicdy.totoanticipation.storage.impl.GameListStorageImpl
@@ -60,4 +61,8 @@ object AppModule {
     @Provides
     @Singleton
     fun provideSettingStorage(application: TotoAnticipationApplication): SettingStorage = SettingStorageImpl(application)
+
+    @JvmStatic
+    @Provides
+    fun provideDeadlineAlarm(application: TotoAnticipationApplication): DeadlineAlarm = DeadlineAlarm(application)
 }

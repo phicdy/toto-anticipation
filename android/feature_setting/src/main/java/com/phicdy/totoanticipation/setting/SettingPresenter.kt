@@ -15,7 +15,6 @@ class SettingPresenter(private val alarm: DeadlineAlarm, private val deadline: D
 
     fun activityCreate() {
         view.initView(storage.isDeadlineNotify)
-        view.initListener()
     }
 
     fun onLicenseClicked() {
