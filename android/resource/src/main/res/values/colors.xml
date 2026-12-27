@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="colorPrimary">#FFEA00</color>
-    <color name="colorPrimaryDark">#FFD600</color>
     <color name="colorAccent">#D50000</color>
     <color name="black">#000000</color>
     <color name="background_card">#fafafa</color>

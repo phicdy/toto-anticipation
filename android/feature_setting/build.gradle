@@ -18,7 +18,6 @@ android {
 }
 
 dependencies {
-    implementation project(':intent_provider')
     implementation project(':resource')
     implementation project(':scheduler')
     implementation project(':storage')
@@ -28,15 +27,11 @@ dependencies {
     implementation libs.compose.material3
     implementation libs.lifecycle.viewmodel
     implementation libs.lifecycle.runtime.compose
-    implementation libs.navigation.fragment
 
     implementation libs.coroutines.core
 
     implementation libs.dagger
-    implementation libs.dagger.android
-    implementation libs.dagger.android.support
     ksp libs.dagger.compiler
-    ksp libs.dagger.android.processor
 
     testImplementation libs.mockito
 }

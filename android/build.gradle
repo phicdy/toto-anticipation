@@ -9,8 +9,8 @@ buildscript {
         classpath libs.gradle
         classpath libs.kotlin.gradle
         classpath libs.kotlin.compose.gradle
+        classpath libs.kotlin.serialization.gradle
         classpath libs.google.services
-        classpath libs.navigation.gradle
         classpath libs.firebase.crashlytics.gradle
     }
 }
@@ -57,7 +57,6 @@ subprojects {
         }
 
         buildFeatures {
-            dataBinding true
             buildConfig true
             resValues true
         }

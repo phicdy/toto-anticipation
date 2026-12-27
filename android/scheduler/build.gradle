@@ -17,7 +17,7 @@ dependencies {
     implementation project(':resource')
     implementation project(':storage')
 
-    implementation libs.appcompat
+    implementation libs.core
 
     implementation libs.dagger
     implementation libs.dagger.android
