@@ -8,7 +8,7 @@ import dagger.android.ContributesAndroidInjector
 
 @Module
 interface FragmentModule {
-    @ContributesAndroidInjector(modules = [GameListFragment.Module::class])
+    @ContributesAndroidInjector
     @FragmentScope
     fun contributeGameListFragment(): GameListFragment
 
