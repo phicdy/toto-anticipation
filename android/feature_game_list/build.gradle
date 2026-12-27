@@ -43,4 +43,5 @@ dependencies {
     implementation libs.smoothprogressbar
 
     testImplementation libs.mockk
+    testImplementation libs.coroutines.test
 }
