@@ -17,6 +17,7 @@ jacoco = "0.8.15"
 dagger = "2.60.1"
 navigation = "2.9.8"
 compose_bom = "2026.09.00"
+activity = "1.13.1"
 
 [plugins]
 google-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
@@ -29,6 +30,8 @@ kotlin-compose-gradle = { module = "org.jetbrains.kotlin:compose-compiler-gradle
 google-services = { module = "com.google.gms:google-services", version.ref = "googleServices" }
 
 junit = { module = "junit:junit", version.ref = "junit" }
+
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose_bom" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
