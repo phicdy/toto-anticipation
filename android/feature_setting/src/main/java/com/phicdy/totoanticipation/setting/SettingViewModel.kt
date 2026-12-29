@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
 enum class SettingEvent {
@@ -25,8 +26,8 @@ class SettingViewModel @Inject constructor(
     settingStorage: SettingStorage
 ) : ViewModel() {
 
-    private val mutableIsDeadlineNotify = MutableStateFlow(false)
-    val isDeadlineNotify: StateFlow<Boolean> = mutableIsDeadlineNotify.asStateFlow()
+    private val mutableUiState = MutableStateFlow(SettingUiState())
+    val uiState: StateFlow<SettingUiState> = mutableUiState.asStateFlow()
 
     private val eventChannel = Channel<SettingEvent>(Channel.BUFFERED)
     val events: Flow<SettingEvent> = eventChannel.receiveAsFlow()
@@ -35,7 +36,7 @@ class SettingViewModel @Inject constructor(
 
     private val view = object : SettingView {
         override fun initView(isDeadlineNotify: Boolean) {
-            mutableIsDeadlineNotify.value = isDeadlineNotify
+            mutableUiState.update { it.copy(isDeadlineNotify = isDeadlineNotify) }
         }
 
         override fun goToLicenseActivity() {
@@ -54,7 +55,7 @@ class SettingViewModel @Inject constructor(
 
     fun updateDeadlineNotification(enabled: Boolean) {
         presenter.onDeadlineNotificationSettingClicked(enabled)
-        mutableIsDeadlineNotify.value = enabled
+        mutableUiState.update { it.copy(isDeadlineNotify = enabled) }
     }
 
     fun openLicense() = presenter.onLicenseClicked()

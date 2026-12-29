@@ -38,7 +38,7 @@ private const val PRIVACY_POLICY_URL = "https://toto-anticipation.netlify.com/pr
 
 @Composable
 fun SettingScreen(viewModel: SettingViewModel, onOpenLicense: () -> Unit) {
-    val isDeadlineNotify by viewModel.isDeadlineNotify.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context by rememberUpdatedState(LocalContext.current)
     val noBrowserMessage by rememberUpdatedState(stringResource(R.string.error_no_browser))
@@ -57,6 +57,23 @@ fun SettingScreen(viewModel: SettingViewModel, onOpenLicense: () -> Unit) {
         }
     }
 
+    SettingContent(
+        uiState = uiState,
+        snackbarHostState = snackbarHostState,
+        onDeadlineNotificationChange = viewModel::updateDeadlineNotification,
+        onLicenseClick = viewModel::openLicense,
+        onPrivacyPolicyClick = viewModel::openPrivacyPolicy
+    )
+}
+
+@Composable
+private fun SettingContent(
+    uiState: SettingUiState,
+    snackbarHostState: SnackbarHostState,
+    onDeadlineNotificationChange: (Boolean) -> Unit,
+    onLicenseClick: () -> Unit,
+    onPrivacyPolicyClick: () -> Unit
+) {
     Scaffold(
         topBar = { AppTopBar(stringResource(R.string.setting)) },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -70,21 +87,21 @@ fun SettingScreen(viewModel: SettingViewModel, onOpenLicense: () -> Unit) {
             Category(R.string.setting_notification)
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_title_deadline_notification)) },
-                trailingContent = { Switch(checked = isDeadlineNotify, onCheckedChange = null) },
+                trailingContent = { Switch(checked = uiState.isDeadlineNotify, onCheckedChange = null) },
                 modifier = Modifier.toggleable(
-                    value = isDeadlineNotify,
+                    value = uiState.isDeadlineNotify,
                     role = Role.Switch,
-                    onValueChange = viewModel::updateDeadlineNotification
+                    onValueChange = onDeadlineNotificationChange
                 )
             )
             Category(R.string.setting_other)
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_title_license_info)) },
-                modifier = Modifier.clickable(onClick = viewModel::openLicense)
+                modifier = Modifier.clickable(onClick = onLicenseClick)
             )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_title_privacy_policy)) },
-                modifier = Modifier.clickable(onClick = viewModel::openPrivacyPolicy)
+                modifier = Modifier.clickable(onClick = onPrivacyPolicyClick)
             )
         }
     }
