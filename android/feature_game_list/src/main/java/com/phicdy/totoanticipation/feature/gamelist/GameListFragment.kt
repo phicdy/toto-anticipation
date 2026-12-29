@@ -26,7 +26,6 @@ import com.phicdy.totoanticipation.advertisement.AdViewHolder
 import com.phicdy.totoanticipation.di_common.FragmentScope
 import com.phicdy.totoanticipation.domain.Game
 import com.phicdy.totoanticipation.intentprovider.IntentProvider
-import com.phicdy.totoanticipation.scheduler.DeadlineAlarm
 import dagger.Provides
 import dagger.android.support.DaggerFragment
 import fr.castorflex.android.smoothprogressbar.SmoothProgressBar
@@ -294,11 +293,5 @@ class GameListFragment : GameListView, DaggerFragment(), CoroutineScope {
         @JvmStatic
         @FragmentScope
         fun provideGameListView(fragment: GameListFragment): GameListView = fragment
-
-        @Provides
-        @JvmStatic
-        @FragmentScope
-        fun provideDeadlineAlarm(fragment: GameListFragment): DeadlineAlarm =
-            DeadlineAlarm(fragment.requireContext())
     }
 }
