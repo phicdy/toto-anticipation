@@ -81,7 +81,7 @@ class GameListViewModelTest {
     @Test
     fun `when anticipation is selected then only the game is updated`() {
         val viewModel = createViewModel()
-        viewModel.onAnticipationSelected(0, Game.Anticipation.DRAW)
+        viewModel.selectAnticipation(0, Game.Anticipation.DRAW)
         assertEquals(
             listOf(Game.Anticipation.DRAW, Game.Anticipation.HOME),
             viewModel.uiState.value.games.map { it.anticipation }
@@ -92,14 +92,14 @@ class GameListViewModelTest {
     @Test
     fun `when game with ranking is clicked then open team info`() = runTest {
         val viewModel = createViewModel()
-        viewModel.onGameClicked(viewModel.uiState.value.games[0])
+        viewModel.openTeamInfo(viewModel.uiState.value.games[0])
         assertEquals(GameListEvent.OpenTeamInfo("鹿島", "浦和"), viewModel.events.first())
     }
 
     @Test
     fun `when game without ranking is clicked then show not supported message`() = runTest {
         val viewModel = createViewModel()
-        viewModel.onGameClicked(viewModel.uiState.value.games[1])
+        viewModel.openTeamInfo(viewModel.uiState.value.games[1])
         assertEquals(
             GameListEvent.ShowMessage(R.string.not_support_foreign_league),
             viewModel.events.first()
@@ -111,7 +111,7 @@ class GameListViewModelTest {
         every { settingStorage.isPrivacyPolicyAccepted } returns false
         val viewModel = createViewModel()
         assertTrue(viewModel.uiState.value.isPrivacyPolicyDialogVisible)
-        viewModel.onPrivacyPolicyAccepted()
+        viewModel.acceptPrivacyPolicy()
         assertFalse(viewModel.uiState.value.isPrivacyPolicyDialogVisible)
         verify { settingStorage.isPrivacyPolicyAccepted = true }
     }
