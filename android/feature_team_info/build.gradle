@@ -1,9 +1,13 @@
 plugins {
-    alias(libs.plugins.google.ksp)
-    id "androidx.navigation.safeargs.kotlin"
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'androidx.navigation.safeargs.kotlin'
 }
 
 android {
+    buildFeatures {
+        compose = true
+    }
+
     buildTypes {
         release {
             minifyEnabled false
@@ -16,17 +20,9 @@ android {
 dependencies {
     implementation project(':domain')
     implementation project(':resource')
+    implementation project(':ui_common')
 
-    implementation libs.appcompat
-    implementation libs.material
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.material3
     implementation libs.navigation.fragment
-    implementation libs.navigation.ui
-
-    implementation libs.dagger
-    implementation libs.dagger.android
-    implementation libs.dagger.android.support
-    ksp libs.dagger.compiler
-    ksp libs.dagger.android.processor
-
-    implementation libs.smoothprogressbar
 }
