@@ -74,17 +74,17 @@ fun SettingScreen(viewModel: SettingViewModel, onOpenLicense: () -> Unit) {
                 modifier = Modifier.toggleable(
                     value = isDeadlineNotify,
                     role = Role.Switch,
-                    onValueChange = viewModel::onDeadlineNotificationChanged
+                    onValueChange = viewModel::updateDeadlineNotification
                 )
             )
             Category(R.string.setting_other)
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_title_license_info)) },
-                modifier = Modifier.clickable(onClick = viewModel::onLicenseClicked)
+                modifier = Modifier.clickable(onClick = viewModel::openLicense)
             )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_title_privacy_policy)) },
-                modifier = Modifier.clickable(onClick = viewModel::onPrivacyPolicyClicked)
+                modifier = Modifier.clickable(onClick = viewModel::openPrivacyPolicy)
             )
         }
     }
