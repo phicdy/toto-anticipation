@@ -29,34 +29,34 @@ class GameListViewModel @Inject constructor(
     settingStorage: SettingStorage
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(GameListUiState())
-    val uiState: StateFlow<GameListUiState> = _uiState.asStateFlow()
+    private val mutableUiState = MutableStateFlow(GameListUiState())
+    val uiState: StateFlow<GameListUiState> = mutableUiState.asStateFlow()
 
-    private val _events = Channel<GameListEvent>(Channel.BUFFERED)
-    val events: Flow<GameListEvent> = _events.receiveAsFlow()
+    private val eventChannel = Channel<GameListEvent>(Channel.BUFFERED)
+    val events: Flow<GameListEvent> = eventChannel.receiveAsFlow()
 
     private val view = object : GameListView {
         override fun initList() {
             updateGames()
-            _uiState.update { it.copy(isListVisible = true) }
+            mutableUiState.update { it.copy(isListVisible = true) }
         }
 
-        override fun hideList() = _uiState.update { it.copy(isListVisible = false) }
+        override fun hideList() = mutableUiState.update { it.copy(isListVisible = false) }
 
         override fun hideAnticipationMenu() =
-            _uiState.update { it.copy(isAnticipationMenuVisible = false) }
+            mutableUiState.update { it.copy(isAnticipationMenuVisible = false) }
 
         override fun setTitleFrom(xxTh: String, deadline: String) =
-            _uiState.update { it.copy(title = GameListUiState.Title(xxTh, deadline)) }
+            mutableUiState.update { it.copy(title = GameListUiState.Title(xxTh, deadline)) }
 
-        override fun startProgress() = _uiState.update { it.copy(isLoading = true) }
+        override fun startProgress() = mutableUiState.update { it.copy(isLoading = true) }
 
-        override fun stopProgress() = _uiState.update { it.copy(isLoading = false) }
+        override fun stopProgress() = mutableUiState.update { it.copy(isLoading = false) }
 
-        override fun showEmptyView() = _uiState.update { it.copy(isEmptyVisible = true) }
+        override fun showEmptyView() = mutableUiState.update { it.copy(isEmptyVisible = true) }
 
         override fun goToSetting() {
-            _events.trySend(GameListEvent.OpenSetting)
+            eventChannel.trySend(GameListEvent.OpenSetting)
         }
 
         override fun showAnticipationStart() = showMessage(R.string.start_auto_anticipation)
@@ -68,7 +68,7 @@ class GameListViewModel @Inject constructor(
         override fun notifyDataSetChanged() = updateGames()
 
         override fun showPrivacyPolicyDialog() =
-            _uiState.update { it.copy(isPrivacyPolicyDialogVisible = true) }
+            mutableUiState.update { it.copy(isPrivacyPolicyDialogVisible = true) }
     }
 
     private val presenter = GameListPresenter(
@@ -96,17 +96,17 @@ class GameListViewModel @Inject constructor(
         if (game.homeRanking == Game.defaultRank || game.awayRanking == Game.defaultRank) {
             showMessage(R.string.not_support_foreign_league)
         } else {
-            _events.trySend(GameListEvent.OpenTeamInfo(game.homeTeam, game.awayTeam))
+            eventChannel.trySend(GameListEvent.OpenTeamInfo(game.homeTeam, game.awayTeam))
         }
     }
 
     fun acceptPrivacyPolicy() {
         presenter.onPrivacyPolicyAccepted()
-        _uiState.update { it.copy(isPrivacyPolicyDialogVisible = false) }
+        mutableUiState.update { it.copy(isPrivacyPolicyDialogVisible = false) }
     }
 
     private fun showMessage(messageRes: Int) {
-        _events.trySend(GameListEvent.ShowMessage(messageRes))
+        eventChannel.trySend(GameListEvent.ShowMessage(messageRes))
     }
 
     private fun updateGames() {
@@ -115,6 +115,6 @@ class GameListViewModel @Inject constructor(
                 GameItem(homeTeam, awayTeam, homeRanking, awayRanking, anticipation)
             }
         }
-        _uiState.update { it.copy(games = games) }
+        mutableUiState.update { it.copy(games = games) }
     }
 }
