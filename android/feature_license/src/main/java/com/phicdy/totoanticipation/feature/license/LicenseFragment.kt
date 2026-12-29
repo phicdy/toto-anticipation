@@ -7,7 +7,7 @@ import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
-import com.phicdy.totoanticipation.resource.TotoAnticipationTheme
+import com.phicdy.totoanticipation.ui_common.TotoAnticipationTheme
 
 class LicenseFragment : Fragment() {
 

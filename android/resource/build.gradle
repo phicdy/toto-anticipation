@@ -1,12 +1,4 @@
-plugins {
-    id 'org.jetbrains.kotlin.plugin.compose'
-}
-
 android {
-    buildFeatures {
-        compose = true
-    }
-
     buildTypes {
         release {
             minifyEnabled false
@@ -17,9 +9,6 @@ android {
 }
 
 dependencies {
-    implementation platform(libs.compose.bom)
-    implementation libs.compose.material3
-
     implementation libs.material
 
     implementation libs.smoothprogressbar

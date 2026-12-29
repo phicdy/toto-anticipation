@@ -1,4 +1,4 @@
-package com.phicdy.totoanticipation.resource
+package com.phicdy.totoanticipation.ui_common
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
