@@ -25,25 +25,25 @@ class SettingViewModel @Inject constructor(
     settingStorage: SettingStorage
 ) : ViewModel() {
 
-    private val _isDeadlineNotify = MutableStateFlow(false)
-    val isDeadlineNotify: StateFlow<Boolean> = _isDeadlineNotify.asStateFlow()
+    private val mutableIsDeadlineNotify = MutableStateFlow(false)
+    val isDeadlineNotify: StateFlow<Boolean> = mutableIsDeadlineNotify.asStateFlow()
 
-    private val _events = Channel<SettingEvent>(Channel.BUFFERED)
-    val events: Flow<SettingEvent> = _events.receiveAsFlow()
+    private val eventChannel = Channel<SettingEvent>(Channel.BUFFERED)
+    val events: Flow<SettingEvent> = eventChannel.receiveAsFlow()
 
     private val presenter = SettingPresenter(alarm, storage.totoDeadline(), settingStorage)
 
     private val view = object : SettingView {
         override fun initView(isDeadlineNotify: Boolean) {
-            _isDeadlineNotify.value = isDeadlineNotify
+            mutableIsDeadlineNotify.value = isDeadlineNotify
         }
 
         override fun goToLicenseActivity() {
-            _events.trySend(SettingEvent.OPEN_LICENSE)
+            eventChannel.trySend(SettingEvent.OPEN_LICENSE)
         }
 
         override fun openPrivacyPolicy() {
-            _events.trySend(SettingEvent.OPEN_PRIVACY_POLICY)
+            eventChannel.trySend(SettingEvent.OPEN_PRIVACY_POLICY)
         }
     }
 
@@ -54,7 +54,7 @@ class SettingViewModel @Inject constructor(
 
     fun updateDeadlineNotification(enabled: Boolean) {
         presenter.onDeadlineNotificationSettingClicked(enabled)
-        _isDeadlineNotify.value = enabled
+        mutableIsDeadlineNotify.value = enabled
     }
 
     fun openLicense() = presenter.onLicenseClicked()
