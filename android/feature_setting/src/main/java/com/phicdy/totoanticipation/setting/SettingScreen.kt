@@ -67,7 +67,7 @@ fun SettingScreen(viewModel: SettingViewModel, onOpenLicense: () -> Unit) {
 }
 
 @Composable
-private fun SettingContent(
+internal fun SettingContent(
     uiState: SettingUiState,
     snackbarHostState: SnackbarHostState,
     onDeadlineNotificationChange: (Boolean) -> Unit,

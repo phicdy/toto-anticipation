@@ -60,3 +60,93 @@ jobs:
         run: echo $GOOGLE_SERVICE | base64 --decode > ./app/google-services.json
       - name: Lint
         run: ./gradlew lintGooglePlayDebug
+
+  screenshot_test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - name: set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+      - name: Cache Gradle packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle') }}
+          restore-keys: ${{ runner.os }}-gradle
+      - name: Decode google-services.json
+        env:
+          GOOGLE_SERVICE: ${{ secrets.GOOGLE_SERVICE }}
+        run: echo $GOOGLE_SERVICE | base64 --decode > ./app/google-services.json
+      - name: Generate screenshots
+        # Runs in every module that applies screenshot.gradle
+        run: |
+          ./gradlew --continue updateGooglePlayDebugScreenshotTest
+          ../.github/scripts/collect_screenshots.sh . "$RUNNER_TEMP/screenshots/head"
+      - name: Generate screenshots of the base commit
+        # Used to show only new and changed screenshots in the PR comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add "$RUNNER_TEMP/base" FETCH_HEAD
+          cp app/google-services.json "$RUNNER_TEMP/base/android/app/"
+          (cd "$RUNNER_TEMP/base/android" && ./gradlew updateGooglePlayDebugScreenshotTest)
+          ../.github/scripts/collect_screenshots.sh "$RUNNER_TEMP/base/android" "$RUNNER_TEMP/screenshots/base"
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            android/*/src/screenshotTestGooglePlayDebug/reference/
+            android/*/build/reports/tests/updateGooglePlayDebugScreenshotTest/
+          if-no-files-found: warn
+      - name: Publish screenshots to the screenshots branch
+        id: publish
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          SRC_DIR: ${{ runner.temp }}/screenshots/head
+          BASE_DIR: ${{ runner.temp }}/screenshots/base
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RUN_ID: ${{ github.run_id }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body_file="$RUNNER_TEMP/screenshot-comment.md"
+          BODY_FILE="$body_file" ../.github/scripts/publish_screenshots.sh
+          {
+            echo 'body<<SCREENSHOT_COMMENT_EOF'
+            cat "$body_file"
+            echo 'SCREENSHOT_COMMENT_EOF'
+          } >> "$GITHUB_OUTPUT"
+      - name: Find screenshot comment
+        uses: peter-evans/find-comment@9a8d3f7d3eb406b7a5fedadd2b92be58e575a23f
+        id: find_comment
+        if: steps.publish.outcome == 'success'
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          comment-author: 'github-actions[bot]'
+          body-includes: '<!-- screenshot-comment -->'
+      - name: Create or update screenshot comment
+        uses: peter-evans/create-or-update-comment@2b6bdb56ad3073fa0e4beef00447158f55a18414
+        if: steps.publish.outcome == 'success'
+        with:
+          body: ${{ steps.publish.outputs.body }}
+          edit-mode: replace
+          comment-id: ${{ steps.find_comment.outputs.comment-id }}
+          issue-number: ${{ github.event.pull_request.number }}
+          token: ${{ secrets.GITHUB_TOKEN }}

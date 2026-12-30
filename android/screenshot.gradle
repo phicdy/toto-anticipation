@@ -1,0 +1,14 @@
+// Compose Preview Screenshot Testing.
+// Sources live in src/screenshotTest/kotlin of the module that applies this file.
+// Generate the images with ./gradlew updateGooglePlayDebugScreenshotTest
+apply plugin: 'com.android.compose.screenshot'
+
+android {
+    experimentalProperties["android.experimental.enableScreenshotTest"] = true
+}
+
+dependencies {
+    screenshotTestImplementation platform(libs.compose.bom)
+    screenshotTestImplementation libs.compose.ui.tooling
+    screenshotTestImplementation libs.screenshot.validation.api
+}

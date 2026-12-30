@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.google.ksp)
 }
 
+apply from: "$rootDir/screenshot.gradle"
+
 android {
     buildFeatures {
         compose = true

@@ -3,6 +3,8 @@ plugins {
     id 'androidx.navigation.safeargs.kotlin'
 }
 
+apply from: "$rootDir/screenshot.gradle"
+
 android {
     buildFeatures {
         compose = true
