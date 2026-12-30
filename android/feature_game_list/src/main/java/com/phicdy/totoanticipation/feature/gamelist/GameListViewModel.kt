@@ -43,8 +43,13 @@ class GameListViewModel @Inject constructor(
     private var toto = Toto(Toto.DEFAULT_NUMBER, Date())
     private var games: List<Game> = emptyList()
 
-    init {
-        viewModelScope.launch { loadGames() }
+    private var isLoadStarted = false
+
+    /** Loads the games only once, so it is safe to call this again when the screen is shown again */
+    fun loadGames() {
+        if (isLoadStarted) return
+        isLoadStarted = true
+        viewModelScope.launch { loadTotoAndGames() }
     }
 
     fun startAutoAnticipation() {
@@ -87,7 +92,7 @@ class GameListViewModel @Inject constructor(
         mutableUiState.update { it.copy(isPrivacyPolicyDialogVisible = false) }
     }
 
-    private suspend fun loadGames() {
+    private suspend fun loadTotoAndGames() {
         mutableUiState.update { it.copy(isLoading = true) }
         toto = rakutenTotoRepository.fetchLatestToto()
         if (toto.number == Toto.DEFAULT_NUMBER) {

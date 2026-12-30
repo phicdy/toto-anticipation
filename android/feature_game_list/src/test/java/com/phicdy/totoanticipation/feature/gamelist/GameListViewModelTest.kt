@@ -14,6 +14,7 @@ import com.phicdy.totoanticipation.storage.GameListStorage
 import com.phicdy.totoanticipation.storage.SettingStorage
 import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -72,9 +73,26 @@ class GameListViewModelTest {
         jLeagueRepository, rakutenTotoRepository, storage, alarm, settingStorage
     )
 
+    private fun createLoadedViewModel() = createViewModel().apply { loadGames() }
+
+    @Test
+    fun `when it is created then nothing is loaded yet`() {
+        val viewModel = createViewModel()
+        assertEquals(GameListUiState(), viewModel.uiState.value)
+        coVerify(exactly = 0) { rakutenTotoRepository.fetchLatestToto() }
+    }
+
+    @Test
+    fun `when load is called twice then fetch only once`() {
+        val viewModel = createViewModel()
+        viewModel.loadGames()
+        viewModel.loadGames()
+        coVerify(exactly = 1) { rakutenTotoRepository.fetchLatestToto() }
+    }
+
     @Test
     fun `when games are loaded then the list is visible`() {
-        val state = createViewModel().uiState.value
+        val state = createLoadedViewModel().uiState.value
         assertTrue(state.isListVisible)
         assertFalse(state.isLoading)
         assertFalse(state.isEmptyVisible)
@@ -84,7 +102,7 @@ class GameListViewModelTest {
     @Test
     fun `when toto is not for sale then empty view is visible without anticipation menu`() {
         coEvery { rakutenTotoRepository.fetchLatestToto() } returns Toto(Toto.DEFAULT_NUMBER, Date())
-        val state = createViewModel().uiState.value
+        val state = createLoadedViewModel().uiState.value
         assertTrue(state.isEmptyVisible)
         assertFalse(state.isListVisible)
         assertFalse(state.isAnticipationMenuVisible)
@@ -93,7 +111,7 @@ class GameListViewModelTest {
 
     @Test
     fun `when anticipation is selected then only the game is updated`() {
-        val viewModel = createViewModel()
+        val viewModel = createLoadedViewModel()
         viewModel.selectAnticipation(0, Game.Anticipation.DRAW)
         assertEquals(
             listOf(Game.Anticipation.DRAW, Game.Anticipation.HOME),
@@ -104,14 +122,14 @@ class GameListViewModelTest {
 
     @Test
     fun `when game with ranking is clicked then open team info`() = runTest {
-        val viewModel = createViewModel()
+        val viewModel = createLoadedViewModel()
         viewModel.openTeamInfo(viewModel.uiState.value.games[0])
         assertEquals(GameListEvent.OpenTeamInfo("鹿島", "浦和"), viewModel.events.first())
     }
 
     @Test
     fun `when game without ranking is clicked then show not supported message`() = runTest {
-        val viewModel = createViewModel()
+        val viewModel = createLoadedViewModel()
         viewModel.openTeamInfo(viewModel.uiState.value.games[1])
         assertEquals(
             GameListEvent.ShowMessage(GameListMessage.FOREIGN_LEAGUE_NOT_SUPPORTED),
@@ -122,7 +140,7 @@ class GameListViewModelTest {
     @Test
     fun `when privacy policy is accepted then close the dialog and store`() {
         every { settingStorage.isPrivacyPolicyAccepted } returns false
-        val viewModel = createViewModel()
+        val viewModel = createLoadedViewModel()
         assertTrue(viewModel.uiState.value.isPrivacyPolicyDialogVisible)
         viewModel.acceptPrivacyPolicy()
         assertFalse(viewModel.uiState.value.isPrivacyPolicyDialogVisible)
@@ -131,7 +149,7 @@ class GameListViewModelTest {
 
     @Test
     fun `when position is out of range then do not store`() {
-        val viewModel = createViewModel()
+        val viewModel = createLoadedViewModel()
         viewModel.selectAnticipation(-1, Game.Anticipation.DRAW)
         viewModel.selectAnticipation(2, Game.Anticipation.DRAW)
         verify(exactly = 0) { storage.store(any(), any()) }
@@ -139,7 +157,7 @@ class GameListViewModelTest {
 
     @Test
     fun `when setting is opened then send the event`() = runTest {
-        val viewModel = createViewModel()
+        val viewModel = createLoadedViewModel()
         viewModel.openSetting()
         assertEquals(GameListEvent.OpenSetting, viewModel.events.first())
     }
@@ -150,14 +168,14 @@ class GameListViewModelTest {
         coEvery { rakutenTotoRepository.fetchLatestToto() } returns Toto("1", deadline)
         every { settingStorage.isDeadlineNotify } returns true
         every { alarm.setAtNoonOf(deadline) } just Runs
-        createViewModel()
+        createLoadedViewModel()
         verify { alarm.setAtNoonOf(deadline) }
     }
 
     @Test
     fun `when toto info is not found then empty view is visible`() {
         mockFetch(totoInfo = null)
-        val state = createViewModel().uiState.value
+        val state = createLoadedViewModel().uiState.value
         assertTrue(state.isEmptyVisible)
         assertFalse(state.isListVisible)
         assertFalse(state.isLoading)
@@ -167,7 +185,7 @@ class GameListViewModelTest {
     fun `when games are not stored then fetch and store them with the title`() {
         val games = listOf(Game("home", "away"))
         val toto = mockFetch(TotoInfo(games, Deadline("12:34")))
-        val state = createViewModel().uiState.value
+        val state = createLoadedViewModel().uiState.value
         assertEquals(GameListUiState.Title("1", "01/01 12:34"), state.title)
         assertTrue(state.isListVisible)
         assertFalse(state.isLoading)
@@ -204,7 +222,7 @@ class GameListViewModelTest {
                 awayRanking = 1
             }
         )
-        val viewModel = createViewModel()
+        val viewModel = createLoadedViewModel()
         viewModel.startAutoAnticipation()
         assertTrue(viewModel.uiState.value.isLoading)
         verify(exactly = 0) { storage.store(any(), any()) }
@@ -225,7 +243,7 @@ class GameListViewModelTest {
 
     @Test
     fun `when a game has no ranking then auto anticipation is not supported`() = runTest {
-        val viewModel = createViewModel()
+        val viewModel = createLoadedViewModel()
         viewModel.startAutoAnticipation()
         assertFalse(viewModel.uiState.value.isLoading)
         assertEquals(
@@ -240,7 +258,7 @@ class GameListViewModelTest {
     )
 
     private fun assertRankings() {
-        val game = createViewModel().uiState.value.games[0]
+        val game = createLoadedViewModel().uiState.value.games[0]
         assertEquals(1, game.homeRanking)
         assertEquals(2, game.awayRanking)
     }
