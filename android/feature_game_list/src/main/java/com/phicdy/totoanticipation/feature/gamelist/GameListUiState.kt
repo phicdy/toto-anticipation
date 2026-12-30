@@ -1,6 +1,5 @@
 package com.phicdy.totoanticipation.feature.gamelist
 
-import androidx.annotation.StringRes
 import com.phicdy.totoanticipation.domain.Game
 
 data class GameListUiState(
@@ -25,7 +24,11 @@ data class GameItem(
 )
 
 sealed interface GameListEvent {
-    data class ShowMessage(@param:StringRes val messageRes: Int) : GameListEvent
+    data class ShowMessage(val message: GameListMessage) : GameListEvent
     data class OpenTeamInfo(val homeTeam: String, val awayTeam: String) : GameListEvent
     data object OpenSetting : GameListEvent
+}
+
+enum class GameListMessage {
+    ANTICIPATION_STARTED, ANTICIPATION_FINISHED, ANTICIPATION_NOT_SUPPORTED, FOREIGN_LEAGUE_NOT_SUPPORTED
 }

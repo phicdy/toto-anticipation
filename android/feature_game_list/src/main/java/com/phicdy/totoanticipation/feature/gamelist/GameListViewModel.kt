@@ -2,13 +2,18 @@ package com.phicdy.totoanticipation.feature.gamelist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.phicdy.totoanticipation.domain.AutoAnticipation
 import com.phicdy.totoanticipation.domain.Game
+import com.phicdy.totoanticipation.domain.TeamInfoMapper
+import com.phicdy.totoanticipation.domain.Toto
+import com.phicdy.totoanticipation.domain.TotoNumber
 import com.phicdy.totoanticipation.repository.JLeagueRepository
 import com.phicdy.totoanticipation.repository.RakutenTotoRepository
 import com.phicdy.totoanticipation.scheduler.DeadlineAlarm
 import com.phicdy.totoanticipation.storage.GameListStorage
 import com.phicdy.totoanticipation.storage.SettingStorage
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,17 +21,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import javax.inject.Inject
 
-/**
- * Converts calls from [GameListPresenter] to the state and the events for Compose
- */
 class GameListViewModel @Inject constructor(
-    jLeagueRepository: JLeagueRepository,
-    rakutenTotoRepository: RakutenTotoRepository,
-    storage: GameListStorage,
-    alarm: DeadlineAlarm,
-    settingStorage: SettingStorage
+    private val jLeagueRepository: JLeagueRepository,
+    private val rakutenTotoRepository: RakutenTotoRepository,
+    private val storage: GameListStorage,
+    private val alarm: DeadlineAlarm,
+    private val settingStorage: SettingStorage
 ) : ViewModel() {
 
     private val mutableUiState = MutableStateFlow(GameListUiState())
@@ -35,86 +40,120 @@ class GameListViewModel @Inject constructor(
     private val eventChannel = Channel<GameListEvent>(Channel.BUFFERED)
     val events: Flow<GameListEvent> = eventChannel.receiveAsFlow()
 
-    private val view = object : GameListView {
-        override fun initList() {
-            updateGames()
-            mutableUiState.update { it.copy(isListVisible = true) }
-        }
-
-        override fun hideList() = mutableUiState.update { it.copy(isListVisible = false) }
-
-        override fun hideAnticipationMenu() =
-            mutableUiState.update { it.copy(isAnticipationMenuVisible = false) }
-
-        override fun setTitleFrom(xxTh: String, deadline: String) =
-            mutableUiState.update { it.copy(title = GameListUiState.Title(xxTh, deadline)) }
-
-        override fun startProgress() = mutableUiState.update { it.copy(isLoading = true) }
-
-        override fun stopProgress() = mutableUiState.update { it.copy(isLoading = false) }
-
-        override fun showEmptyView() = mutableUiState.update { it.copy(isEmptyVisible = true) }
-
-        override fun goToSetting() {
-            eventChannel.trySend(GameListEvent.OpenSetting)
-        }
-
-        override fun showAnticipationStart() = showMessage(R.string.start_auto_anticipation)
-
-        override fun showAnticipationFinish() = showMessage(R.string.finish_auto_anticipation)
-
-        override fun showAnticipationNotSupport() = showMessage(R.string.anticipation_not_support)
-
-        override fun notifyDataSetChanged() = updateGames()
-
-        override fun showPrivacyPolicyDialog() =
-            mutableUiState.update { it.copy(isPrivacyPolicyDialogVisible = true) }
-    }
-
-    private val presenter = GameListPresenter(
-        view, jLeagueRepository, rakutenTotoRepository, storage, alarm, settingStorage
-    )
+    private var toto = Toto(Toto.DEFAULT_NUMBER, Date())
+    private var games: List<Game> = emptyList()
 
     init {
-        viewModelScope.launch { presenter.onCreate() }
+        viewModelScope.launch { loadGames() }
     }
 
-    fun startAutoAnticipation() = presenter.onOptionsAutoAnticipationSelected()
+    fun startAutoAnticipation() {
+        if (games.any { !hasRanking(it.homeRanking, it.awayRanking) }) {
+            showMessage(GameListMessage.ANTICIPATION_NOT_SUPPORTED)
+            return
+        }
+        showMessage(GameListMessage.ANTICIPATION_STARTED)
+        mutableUiState.update { it.copy(isLoading = true) }
+        viewModelScope.launch {
+            delay(AUTO_ANTICIPATION_MILLIS)
+            AutoAnticipation().exec(games)
+            storage.store(toto, games)
+            mutableUiState.update { it.copy(isLoading = false, games = createGameItems()) }
+            showMessage(GameListMessage.ANTICIPATION_FINISHED)
+        }
+    }
 
-    fun openSetting() = presenter.onOptionsSettingSelected()
+    fun openSetting() {
+        eventChannel.trySend(GameListEvent.OpenSetting)
+    }
 
     fun selectAnticipation(position: Int, anticipation: Game.Anticipation) {
-        when (anticipation) {
-            Game.Anticipation.HOME -> presenter.onHomeRadioButtonClicked(position, true)
-            Game.Anticipation.AWAY -> presenter.onAwayRadioButtonClicked(position, true)
-            Game.Anticipation.DRAW -> presenter.onDrawRadioButtonClicked(position, true)
-        }
-        updateGames()
+        val game = games.getOrNull(position) ?: return
+        game.anticipation = anticipation
+        storage.store(toto, games)
+        mutableUiState.update { it.copy(games = createGameItems()) }
     }
 
     fun openTeamInfo(game: GameItem) {
-        if (game.homeRanking == Game.defaultRank || game.awayRanking == Game.defaultRank) {
-            showMessage(R.string.not_support_foreign_league)
-        } else {
+        if (hasRanking(game.homeRanking, game.awayRanking)) {
             eventChannel.trySend(GameListEvent.OpenTeamInfo(game.homeTeam, game.awayTeam))
+        } else {
+            showMessage(GameListMessage.FOREIGN_LEAGUE_NOT_SUPPORTED)
         }
     }
 
     fun acceptPrivacyPolicy() {
-        presenter.onPrivacyPolicyAccepted()
+        settingStorage.isPrivacyPolicyAccepted = true
         mutableUiState.update { it.copy(isPrivacyPolicyDialogVisible = false) }
     }
 
-    private fun showMessage(messageRes: Int) {
-        eventChannel.trySend(GameListEvent.ShowMessage(messageRes))
+    private suspend fun loadGames() {
+        mutableUiState.update { it.copy(isLoading = true) }
+        toto = rakutenTotoRepository.fetchLatestToto()
+        if (toto.number == Toto.DEFAULT_NUMBER) {
+            mutableUiState.update {
+                it.copy(isLoading = false, isEmptyVisible = true, isAnticipationMenuVisible = false)
+            }
+            return
+        }
+        if (settingStorage.isDeadlineNotify) alarm.setAtNoonOf(toto.deadline)
+        games = storage.list(toto.number)
+        if (games.isEmpty() && !fetchGames()) {
+            mutableUiState.update { it.copy(isLoading = false, isEmptyVisible = true) }
+            return
+        }
+        mutableUiState.update {
+            it.copy(
+                isLoading = false,
+                isListVisible = true,
+                isPrivacyPolicyDialogVisible = !settingStorage.isPrivacyPolicyAccepted,
+                games = createGameItems()
+            )
+        }
     }
 
-    private fun updateGames() {
-        val games = List(presenter.gameSize()) { position ->
-            with(presenter.gameAt(position)) {
-                GameItem(homeTeam, awayTeam, homeRanking, awayRanking, anticipation)
-            }
+    /** Returns false if there is no information of the toto */
+    private suspend fun fetchGames(): Boolean {
+        val rankings = listOf(
+            jLeagueRepository.fetchJ1Ranking(),
+            jLeagueRepository.fetchJ2Ranking(),
+            jLeagueRepository.fetchJ3Ranking()
+        ).flatten()
+        val totoInfo = rakutenTotoRepository.fetchTotoInfo(TotoNumber(toto.number)) ?: return false
+
+        val date = SimpleDateFormat("MM/dd ", Locale.JAPAN).format(toto.deadline)
+        mutableUiState.update {
+            it.copy(title = GameListUiState.Title(toto.number, date + totoInfo.deadline))
         }
-        mutableUiState.update { it.copy(games = games) }
+
+        val teamInfoMapper = TeamInfoMapper()
+        fun rankingOf(team: String): Int? {
+            val fullName = teamInfoMapper.fullNameForJLeagueRanking(team)
+            return rankings.firstOrNull { it.name == fullName }?.ranking
+        }
+        games = totoInfo.games
+        for (game in games) {
+            val homeRanking = rankingOf(game.homeTeam) ?: continue
+            val awayRanking = rankingOf(game.awayTeam) ?: continue
+            game.homeRanking = homeRanking
+            game.awayRanking = awayRanking
+        }
+        storage.store(toto, games)
+        return true
+    }
+
+    private fun hasRanking(homeRanking: Int, awayRanking: Int) =
+        homeRanking != Game.defaultRank && awayRanking != Game.defaultRank
+
+    private fun showMessage(message: GameListMessage) {
+        eventChannel.trySend(GameListEvent.ShowMessage(message))
+    }
+
+    private fun createGameItems() = games.map {
+        GameItem(it.homeTeam, it.awayTeam, it.homeRanking, it.awayRanking, it.anticipation)
+    }
+
+    private companion object {
+        const val AUTO_ANTICIPATION_MILLIS = 4000L
     }
 }
