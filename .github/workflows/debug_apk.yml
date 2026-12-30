@@ -1,0 +1,141 @@
+name: Debug APK
+
+on:
+  pull_request:
+    branches:
+      - dev
+  push:
+    branches:
+      - dev
+
+concurrency:
+  group: debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug_apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Build the PR head instead of the merge commit, so that the APK shows the PR's last commit
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+      - name: Cache Gradle packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle') }}
+          restore-keys: ${{ runner.os }}-gradle
+      - name: Decode google-services.json
+        env:
+          GOOGLE_SERVICE: ${{ secrets.GOOGLE_SERVICE }}
+        run: echo $GOOGLE_SERVICE | base64 --decode > ./app/google-services.json
+      - name: Decode debug keystore
+        id: keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            keystore_path="$RUNNER_TEMP/debug-ci.keystore"
+            echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+            echo "path=$keystore_path" >> "$GITHUB_OUTPUT"
+            echo "fixed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "DEBUG_KEYSTORE_BASE64 is not set; signing with the runner's debug keystore."
+            echo "fixed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build debug APK
+        env:
+          DEBUG_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}
+        # The ID is AdMob's public sample app ID. The default in gradle.properties is not a valid
+        # app ID, and the ads SDK stops the app at launch without a valid one.
+        run: ./gradlew :app:assembleGooglePlayDebug -PADMOB_ID_TOTO=ca-app-pub-3940256099942544~3347511713
+      - name: Rename APK
+        id: apk
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          apk=app/build/outputs/apk/googlePlay/debug/app-googlePlay-debug.apk
+          if [ -n "$PR_NUMBER" ]; then
+            name="toto-anticipation-debug-pr${PR_NUMBER}.apk"
+          else
+            name="toto-anticipation-debug-dev.apk"
+          fi
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp "$apk" "$RUNNER_TEMP/apk/$name"
+          size_mb=$(awk -v bytes="$(stat -c %s "$apk")" 'BEGIN { printf "%.1f", bytes / 1048576 }')
+          {
+            echo "name=$name"
+            echo "path=$RUNNER_TEMP/apk/$name"
+            echo "size_mb=$size_mb"
+          } >> "$GITHUB_OUTPUT"
+      - name: Upload debug APK
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.apk.outputs.path }}
+          archive: false
+          if-no-files-found: error
+          retention-days: ${{ github.event_name == 'pull_request' && 14 || 30 }}
+      - name: Create comment body
+        id: body
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          APK_NAME: ${{ steps.apk.outputs.name }}
+          APK_SIZE_MB: ${{ steps.apk.outputs.size_mb }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          FIXED_KEYSTORE: ${{ steps.keystore.outputs.fixed }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo 'body<<DEBUG_APK_COMMENT_EOF'
+            echo '<!-- debug-apk-comment -->'
+            echo '## Debug APK'
+            echo ''
+            echo "Download: [${APK_NAME}](${ARTIFACT_URL}) (${APK_SIZE_MB} MB)"
+            echo ''
+            echo "- Commit: \`${HEAD_SHA:0:7}\`"
+            echo "- Run: ${RUN_URL}"
+            if [ "$FIXED_KEYSTORE" = "true" ]; then
+              echo '- Signed with the fixed CI debug keystore, so it installs over earlier CI builds.'
+            else
+              echo "- :warning: DEBUG_KEYSTORE_BASE64 is not set, so this APK is signed with the runner's random debug key and cannot be installed over a previous build."
+            fi
+            echo ''
+            echo '_The download link requires being logged in to GitHub._'
+            echo 'DEBUG_APK_COMMENT_EOF'
+          } >> "$GITHUB_OUTPUT"
+      - name: Find debug APK comment
+        uses: peter-evans/find-comment@9a8d3f7d3eb406b7a5fedadd2b92be58e575a23f
+        id: find_comment
+        if: steps.body.outcome == 'success'
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          comment-author: 'github-actions[bot]'
+          body-includes: '<!-- debug-apk-comment -->'
+      - name: Create or update debug APK comment
+        uses: peter-evans/create-or-update-comment@2b6bdb56ad3073fa0e4beef00447158f55a18414
+        if: steps.body.outcome == 'success'
+        with:
+          body: ${{ steps.body.outputs.body }}
+          edit-mode: replace
+          comment-id: ${{ steps.find_comment.outputs.comment-id }}
+          issue-number: ${{ github.event.pull_request.number }}
+          token: ${{ secrets.GITHUB_TOKEN }}

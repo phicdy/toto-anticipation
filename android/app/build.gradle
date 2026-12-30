@@ -7,6 +7,14 @@ plugins {
     alias(libs.plugins.google.ksp)
 }
 
+// Fixed debug keystore provided by CI so that debug APKs can be installed over each other.
+// Without these variables (local builds), the default debug keystore is used.
+def debugKeystorePath = System.getenv("DEBUG_KEYSTORE_PATH")
+def debugKeystorePassword = System.getenv("DEBUG_KEYSTORE_PASSWORD")
+def debugKeyAlias = System.getenv("DEBUG_KEY_ALIAS")
+def debugKeyPassword = System.getenv("DEBUG_KEY_PASSWORD")
+def useFixedDebugKeystore = [debugKeystorePath, debugKeystorePassword, debugKeyAlias, debugKeyPassword].every()
+
 android {
     defaultConfig {
         applicationId "com.phicdy.totoanticipation"
@@ -20,9 +28,22 @@ android {
             keyPassword "$RELEASE_KEY_PASSWORD"
             storePassword "$RELEASE_STORE_PASSWORD"
         }
+        if (useFixedDebugKeystore) {
+            fixedDebug {
+                storeFile file(debugKeystorePath)
+                storePassword debugKeystorePassword
+                keyAlias debugKeyAlias
+                keyPassword debugKeyPassword
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            if (useFixedDebugKeystore) {
+                signingConfig signingConfigs.fixedDebug
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
