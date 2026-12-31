@@ -17,48 +17,34 @@ enum class SettingEvent {
     OPEN_LICENSE, OPEN_PRIVACY_POLICY
 }
 
-/**
- * Converts calls from [SettingPresenter] to the state and the events for Compose
- */
 class SettingViewModel @Inject constructor(
-    alarm: DeadlineAlarm,
-    storage: GameListStorage,
-    settingStorage: SettingStorage
+    private val alarm: DeadlineAlarm,
+    private val gameListStorage: GameListStorage,
+    private val settingStorage: SettingStorage
 ) : ViewModel() {
 
-    private val mutableUiState = MutableStateFlow(SettingUiState())
+    private val mutableUiState = MutableStateFlow(SettingUiState(settingStorage.isDeadlineNotify))
     val uiState: StateFlow<SettingUiState> = mutableUiState.asStateFlow()
 
     private val eventChannel = Channel<SettingEvent>(Channel.BUFFERED)
     val events: Flow<SettingEvent> = eventChannel.receiveAsFlow()
 
-    private val presenter = SettingPresenter(alarm, storage.totoDeadline(), settingStorage)
-
-    private val view = object : SettingView {
-        override fun initView(isDeadlineNotify: Boolean) {
-            mutableUiState.update { it.copy(isDeadlineNotify = isDeadlineNotify) }
-        }
-
-        override fun goToLicenseActivity() {
-            eventChannel.trySend(SettingEvent.OPEN_LICENSE)
-        }
-
-        override fun openPrivacyPolicy() {
-            eventChannel.trySend(SettingEvent.OPEN_PRIVACY_POLICY)
-        }
-    }
-
-    init {
-        presenter.setView(view)
-        presenter.activityCreate()
-    }
-
     fun updateDeadlineNotification(enabled: Boolean) {
-        presenter.onDeadlineNotificationSettingClicked(enabled)
+        settingStorage.isDeadlineNotify = enabled
         mutableUiState.update { it.copy(isDeadlineNotify = enabled) }
+        if (enabled) {
+            val deadline = gameListStorage.totoDeadline()
+            if (deadline.time != 0L) alarm.setAtNoonOf(deadline)
+        } else {
+            alarm.cancel()
+        }
     }
 
-    fun openLicense() = presenter.onLicenseClicked()
+    fun openLicense() {
+        eventChannel.trySend(SettingEvent.OPEN_LICENSE)
+    }
 
-    fun openPrivacyPolicy() = presenter.onPrivacyPolicyClicked()
+    fun openPrivacyPolicy() {
+        eventChannel.trySend(SettingEvent.OPEN_PRIVACY_POLICY)
+    }
 }
