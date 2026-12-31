@@ -11,6 +11,7 @@ retrofit = "3.0.0"
 firebase_bom = "34.19.0"
 jacoco = "0.8.15"
 dagger = "2.60.1"
+screenshot = "0.0.1-alpha16"
 navigation = "2.9.8"
 compose_bom = "2026.09.00"
 activity = "1.13.1"
@@ -36,6 +37,7 @@ activity-compose = { module = "androidx.activity:activity-compose", version.ref 
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose_bom" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 
 lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
@@ -69,3 +71,6 @@ gson = { module = "com.google.code.gson:gson", version = "2.14.0" }
 assertj = { module = "org.assertj:assertj-core", version = "3.27.7" }
 mockk = { module = "io.mockk:mockk", version = "1.14.11" }
 mockito = { module = "org.mockito:mockito-core", version = "5.23.0" }
+
+screenshot-gradle = { module = "com.android.compose.screenshot:screenshot-test-gradle-plugin", version.ref = "screenshot" }
+screenshot-validation-api = { module = "com.android.tools.screenshot:screenshot-validation-api", version.ref = "screenshot" }

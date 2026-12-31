@@ -2,6 +2,8 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
+apply from: "$rootDir/screenshot.gradle"
+
 android {
     buildFeatures {
         compose = true

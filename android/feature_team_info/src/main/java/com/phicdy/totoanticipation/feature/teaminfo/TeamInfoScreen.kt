@@ -32,6 +32,17 @@ private enum class Tab(@param:DrawableRes val icon: Int, @param:StringRes val la
 
 @Composable
 fun TeamInfoScreen(homeTeam: String, awayTeam: String) {
+    TeamInfoContent(homeTeam = homeTeam, awayTeam = awayTeam) { team, modifier ->
+        TeamNews(team = team, modifier = modifier)
+    }
+}
+
+@Composable
+internal fun TeamInfoContent(
+    homeTeam: String,
+    awayTeam: String,
+    news: @Composable (team: String, modifier: Modifier) -> Unit
+) {
     var selectedTab by rememberSaveable { mutableStateOf(Tab.HOME) }
     Scaffold(
         topBar = { AppTopBar("$homeTeam vs $awayTeam") },
@@ -50,9 +61,9 @@ fun TeamInfoScreen(homeTeam: String, awayTeam: String) {
     ) { innerPadding ->
         // Use a WebView per team not to share the browsing history
         key(selectedTab) {
-            TeamNews(
-                team = if (selectedTab == Tab.HOME) homeTeam else awayTeam,
-                modifier = Modifier
+            news(
+                if (selectedTab == Tab.HOME) homeTeam else awayTeam,
+                Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             )
