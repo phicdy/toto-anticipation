@@ -4,7 +4,7 @@ import com.phicdy.totoanticipation.advertisement.AdProvider
 import com.phicdy.totoanticipation.di.DaggerAppComponent
 import com.phicdy.totoanticipation.scheduler.NotificationChannelFactory
 import dagger.android.AndroidInjector
-import dagger.android.support.DaggerApplication
+import dagger.android.DaggerApplication
 import javax.inject.Inject
 
 class TotoAnticipationApplication : DaggerApplication() {
