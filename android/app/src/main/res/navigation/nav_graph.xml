@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/nav_graph_game_list"
     app:startDestination="@id/gameListFragment">
 
@@ -11,8 +10,7 @@
     <fragment
         android:id="@+id/gameListFragment"
         android:name="com.phicdy.totoanticipation.feature.gamelist.GameListFragment"
-        android:label="gameList"
-        tools:layout="@layout/fragment_game_list">
+        android:label="gameList">
         <action
             android:id="@+id/action_gameListFragment_to_settingFragment"
             app:destination="@id/settingFragment" />

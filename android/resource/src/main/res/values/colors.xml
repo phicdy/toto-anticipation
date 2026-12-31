@@ -5,28 +5,4 @@
     <color name="colorAccent">#D50000</color>
     <color name="black">#000000</color>
     <color name="background_card">#fafafa</color>
-
-    <integer-array name="progress_bar_colors">
-        <item>@color/progress_color_1</item>
-        <item>@color/progress_color_1</item>
-        <item>@color/progress_color_1</item>
-        <item>@color/progress_color_1</item>
-        <item>@color/progress_color_2</item>
-        <item>@color/progress_color_2</item>
-        <item>@color/progress_color_2</item>
-        <item>@color/progress_color_2</item>
-        <item>@color/progress_color_3</item>
-        <item>@color/progress_color_3</item>
-        <item>@color/progress_color_3</item>
-        <item>@color/progress_color_3</item>
-        <item>@color/progress_color_4</item>
-        <item>@color/progress_color_4</item>
-        <item>@color/progress_color_4</item>
-        <item>@color/progress_color_4</item>
-    </integer-array>
-    <color name="progress_color_1">#85edb9</color>
-    <color name="progress_color_2">#34bdb7</color>
-    <color name="progress_color_3">#ee4458</color>
-    <color name="progress_color_4">#fcb74d</color>
-
 </resources>

@@ -8,9 +8,6 @@ coroutine = "1.11.0"
 ksp = "2.3.12"
 lifecycle = "2.11.0"
 appcompat = "1.8.0"
-recyclerview = "1.4.0"
-constraintlayout = "2.2.2"
-material = "1.14.0"
 retrofit = "3.0.0"
 firebase_bom = "34.19.0"
 jacoco = "0.8.15"
@@ -38,7 +35,6 @@ compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 
 lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
-lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 
 firebase_bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase_bom" }
@@ -48,13 +44,9 @@ firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 firebase-crashlytics-gradle = { module = "com.google.firebase:firebase-crashlytics-gradle", version.ref = "firebaseCrashlyticsGradle" }
 
 appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "recyclerview" }
-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintlayout" }
 navigation-gradle = { module = "androidx.navigation:navigation-safe-args-gradle-plugin", version.ref = "navigation" }
 navigation-fragment = { module = "androidx.navigation:navigation-fragment-ktx", version.ref = "navigation" }
 navigation-ui = { module = "androidx.navigation:navigation-ui-ktx", version.ref = "navigation" }
-
-material = { module = "com.google.android.material:material", version.ref = "material" }
 
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutine" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutine" }
@@ -69,8 +61,6 @@ dagger-compiler = { module = "com.google.dagger:dagger-compiler", version.ref = 
 dagger-android-processor = { module = "com.google.dagger:dagger-android-processor", version.ref = "dagger" }
 
 jsoup = { module = "org.jsoup:jsoup", version = "1.23.2" }
-
-smoothprogressbar = { module = "com.github.castorflex.smoothprogressbar:library", version = "1.1.0" }
 
 gson = { module = "com.google.code.gson:gson", version = "2.14.0" }
 

@@ -7,9 +7,3 @@ android {
     }
     namespace 'com.phicdy.totoanticipation.resource'
 }
-
-dependencies {
-    implementation libs.material
-
-    implementation libs.smoothprogressbar
-}

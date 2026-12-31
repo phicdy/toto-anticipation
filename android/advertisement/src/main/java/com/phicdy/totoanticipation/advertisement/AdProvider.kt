@@ -1,10 +1,12 @@
 package com.phicdy.totoanticipation.advertisement
 
 import android.content.Context
-import android.view.ViewGroup
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 
 interface AdProvider {
     fun init(context: Context)
-    fun newViewHolderInstance(parent: ViewGroup): AdViewHolder
-    fun newFragmentInstance(): AdFragment
+
+    @Composable
+    fun GameListBanner(modifier: Modifier)
 }
