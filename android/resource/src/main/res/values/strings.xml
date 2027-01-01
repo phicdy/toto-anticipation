@@ -22,6 +22,7 @@
     <string name="toto_not_for_sale">現在販売中のtotoがありません</string>
     <string name="load_error">totoの情報を取得できませんでした</string>
     <string name="retry">再試行</string>
+    <string name="ad_label">広告</string>
 
     <!-- 設定 -->
     <string name="setting">設定</string>

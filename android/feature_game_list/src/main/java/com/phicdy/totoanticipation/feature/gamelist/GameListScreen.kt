@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -21,6 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -29,6 +31,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -136,6 +139,10 @@ internal fun GameListContent(
                 ActionButton(R.drawable.ic_settings_black_24dp, R.string.setting, onSettingClick)
             }
         },
+        bottomBar = {
+            // No ad on a screen without content
+            if (uiState.isListVisible) AdArea(ad)
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Box(
@@ -146,7 +153,7 @@ internal fun GameListContent(
             if (uiState.isListVisible) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 84.dp),
+                    contentPadding = PaddingValues(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     itemsIndexed(uiState.games) { position, game ->
@@ -155,11 +162,6 @@ internal fun GameListContent(
                             onClick = { onGameClick(game) },
                             onAnticipationSelect = { onAnticipationSelect(position, it) }
                         )
-                    }
-                    item(contentType = "ad") {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            ad(Modifier)
-                        }
                     }
                 }
             }
@@ -174,6 +176,31 @@ internal fun GameListContent(
             }
             if (uiState.isLoading) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/**
+ * Keeps the ad out of the scrolling list and apart from the tappable game cards, so that it is not
+ * mistaken for a list item. AdMob can stop serving ads for such a placement.
+ */
+@Composable
+private fun AdArea(ad: @Composable (Modifier) -> Unit) {
+    Surface(Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.navigationBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            HorizontalDivider()
+            Text(
+                text = stringResource(R.string.ad_label),
+                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                style = MaterialTheme.typography.labelSmall
+            )
+            // Reserve the banner height so that the layout does not move when the ad is loaded
+            Box(Modifier.padding(bottom = 8.dp).heightIn(min = 50.dp)) {
+                ad(Modifier)
             }
         }
     }
