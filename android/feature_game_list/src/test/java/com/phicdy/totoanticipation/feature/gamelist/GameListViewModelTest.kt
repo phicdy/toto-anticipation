@@ -35,6 +35,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.util.Calendar
 import java.util.Date
 
@@ -59,6 +60,8 @@ class GameListViewModelTest {
             Game("home", "away")
         )
         every { storage.store(any(), any()) } just Runs
+        every { storage.deadlineTime(any()) } returns null
+        every { storage.storeDeadlineTime(any(), any()) } just Runs
         every { settingStorage.isDeadlineNotify } returns false
         every { settingStorage.isPrivacyPolicyAccepted } returns true
         every { settingStorage.isPrivacyPolicyAccepted = any() } just Runs
@@ -185,11 +188,59 @@ class GameListViewModelTest {
     fun `when games are not stored then fetch and store them with the title`() {
         val games = listOf(Game("home", "away"))
         val toto = mockFetch(TotoInfo(games, Deadline("12:34")))
+        every { storage.deadlineTime("1") } returns Deadline("12:34")
         val state = createLoadedViewModel().uiState.value
+        verify { storage.storeDeadlineTime("1", Deadline("12:34")) }
         assertEquals(GameListUiState.Title("1", "01/01 12:34"), state.title)
         assertTrue(state.isListVisible)
         assertFalse(state.isLoading)
         verify { storage.store(toto, games) }
+    }
+
+    @Test
+    fun `when games are stored then show the title with the stored deadline time`() {
+        mockStoredGames()
+        every { storage.deadlineTime("1") } returns Deadline("12:34")
+        assertEquals(
+            GameListUiState.Title("1", "01/01 12:34"),
+            createLoadedViewModel().uiState.value.title
+        )
+        coVerify(exactly = 0) { rakutenTotoRepository.fetchTotoInfo(any()) }
+    }
+
+    @Test
+    fun `when deadline time is not stored then show the title only with the date`() {
+        mockStoredGames()
+        assertEquals(
+            GameListUiState.Title("1", "01/01"),
+            createLoadedViewModel().uiState.value.title
+        )
+    }
+
+    @Test
+    fun `when fetching toto fails then show the error without anticipation menu`() {
+        coEvery { rakutenTotoRepository.fetchLatestToto() } throws IOException()
+        assertError(createLoadedViewModel().uiState.value)
+    }
+
+    @Test
+    fun `when fetching ranking fails then show the error and do not store`() {
+        mockFetch(TotoInfo(listOf(Game("FC東京", "横浜FM")), Deadline("12:34")))
+        coEvery { jLeagueRepository.fetchJ2Ranking() } throws IOException()
+        assertError(createLoadedViewModel().uiState.value)
+        verify(exactly = 0) { storage.store(any(), any()) }
+    }
+
+    @Test
+    fun `when load is called again after an error then the list is visible`() {
+        coEvery { rakutenTotoRepository.fetchLatestToto() } throws IOException() andThen Toto("1", Date())
+        val viewModel = createLoadedViewModel()
+        viewModel.loadGames()
+        val state = viewModel.uiState.value
+        assertTrue(state.isListVisible)
+        assertTrue(state.isAnticipationMenuVisible)
+        assertFalse(state.isErrorVisible)
+        assertFalse(state.isLoading)
     }
 
     @Test
@@ -261,6 +312,19 @@ class GameListViewModelTest {
         val game = createLoadedViewModel().uiState.value.games[0]
         assertEquals(1, game.homeRanking)
         assertEquals(2, game.awayRanking)
+    }
+
+    private fun assertError(state: GameListUiState) {
+        assertTrue(state.isErrorVisible)
+        assertFalse(state.isAnticipationMenuVisible)
+        assertFalse(state.isListVisible)
+        assertFalse(state.isEmptyVisible)
+        assertFalse(state.isLoading)
+    }
+
+    private fun mockStoredGames() {
+        mockFetch(totoInfo = null)
+        every { storage.list("1") } returns listOf(Game("鹿島", "浦和"))
     }
 
     private fun mockFetch(totoInfo: TotoInfo?): Toto {

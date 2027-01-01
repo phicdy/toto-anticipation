@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -91,6 +93,7 @@ fun GameListScreen(
     GameListContent(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
+        onRetryClick = viewModel::loadGames,
         onAutoAnticipationClick = viewModel::startAutoAnticipation,
         onSettingClick = viewModel::openSetting,
         onGameClick = viewModel::openTeamInfo,
@@ -107,9 +110,10 @@ fun GameListScreen(
 }
 
 @Composable
-private fun GameListContent(
+internal fun GameListContent(
     uiState: GameListUiState,
     snackbarHostState: SnackbarHostState,
+    onRetryClick: () -> Unit,
     onAutoAnticipationClick: () -> Unit,
     onSettingClick: () -> Unit,
     onGameClick: (GameItem) -> Unit,
@@ -165,10 +169,25 @@ private fun GameListContent(
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
+            if (uiState.isErrorVisible) {
+                LoadError(onRetryClick, Modifier.align(Alignment.Center))
+            }
             if (uiState.isLoading) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         }
+    }
+}
+
+@Composable
+private fun LoadError(onRetryClick: () -> Unit, modifier: Modifier) {
+    Column(
+        modifier = modifier.padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(stringResource(R.string.load_error))
+        Button(onClick = onRetryClick) { Text(stringResource(R.string.retry)) }
     }
 }
 

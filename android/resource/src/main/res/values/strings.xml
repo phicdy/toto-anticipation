@@ -20,6 +20,8 @@
     <string name="accept">同意する</string>
     <string name="not_accept">同意しない</string>
     <string name="toto_not_for_sale">現在販売中のtotoがありません</string>
+    <string name="load_error">totoの情報を取得できませんでした</string>
+    <string name="retry">再試行</string>
 
     <!-- 設定 -->
     <string name="setting">設定</string>

@@ -1,8 +1,10 @@
 package com.phicdy.totoanticipation.feature.gamelist
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.phicdy.totoanticipation.domain.AutoAnticipation
+import com.phicdy.totoanticipation.domain.Deadline
 import com.phicdy.totoanticipation.domain.Game
 import com.phicdy.totoanticipation.domain.TeamInfoMapper
 import com.phicdy.totoanticipation.domain.Toto
@@ -12,6 +14,7 @@ import com.phicdy.totoanticipation.repository.RakutenTotoRepository
 import com.phicdy.totoanticipation.scheduler.DeadlineAlarm
 import com.phicdy.totoanticipation.storage.GameListStorage
 import com.phicdy.totoanticipation.storage.SettingStorage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -45,11 +48,27 @@ class GameListViewModel @Inject constructor(
 
     private var isLoadStarted = false
 
-    /** Loads the games only once, so it is safe to call this again when the screen is shown again */
+    /**
+     * Loads the games only once, so it is safe to call this again when the screen is shown again.
+     * If the last load failed, this loads them again.
+     */
     fun loadGames() {
         if (isLoadStarted) return
         isLoadStarted = true
-        viewModelScope.launch { loadTotoAndGames() }
+        viewModelScope.launch {
+            try {
+                loadTotoAndGames()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Not only network errors, the parsers also fail if the layout of the sites changes
+                Log.w(TAG, "Failed to load games", e)
+                isLoadStarted = false
+                mutableUiState.update {
+                    it.copy(isLoading = false, isErrorVisible = true, isAnticipationMenuVisible = false)
+                }
+            }
+        }
     }
 
     fun startAutoAnticipation() {
@@ -93,7 +112,9 @@ class GameListViewModel @Inject constructor(
     }
 
     private suspend fun loadTotoAndGames() {
-        mutableUiState.update { it.copy(isLoading = true) }
+        mutableUiState.update {
+            it.copy(isLoading = true, isErrorVisible = false, isAnticipationMenuVisible = true)
+        }
         toto = rakutenTotoRepository.fetchLatestToto()
         if (toto.number == Toto.DEFAULT_NUMBER) {
             mutableUiState.update {
@@ -109,6 +130,7 @@ class GameListViewModel @Inject constructor(
         }
         mutableUiState.update {
             it.copy(
+                title = createTitle(storage.deadlineTime(toto.number)),
                 isLoading = false,
                 isListVisible = true,
                 isPrivacyPolicyDialogVisible = !settingStorage.isPrivacyPolicyAccepted,
@@ -126,11 +148,6 @@ class GameListViewModel @Inject constructor(
         ).flatten()
         val totoInfo = rakutenTotoRepository.fetchTotoInfo(TotoNumber(toto.number)) ?: return false
 
-        val date = SimpleDateFormat("MM/dd ", Locale.JAPAN).format(toto.deadline)
-        mutableUiState.update {
-            it.copy(title = GameListUiState.Title(toto.number, date + totoInfo.deadline))
-        }
-
         val teamInfoMapper = TeamInfoMapper()
         fun rankingOf(team: String): Int? {
             val fullName = teamInfoMapper.fullNameForJLeagueRanking(team)
@@ -144,7 +161,14 @@ class GameListViewModel @Inject constructor(
             game.awayRanking = awayRanking
         }
         storage.store(toto, games)
+        storage.storeDeadlineTime(toto.number, totoInfo.deadline)
         return true
+    }
+
+    /** Games stored by version 0.15 or older have no deadline time, so only the date is shown */
+    private fun createTitle(deadlineTime: Deadline?): GameListUiState.Title {
+        val date = SimpleDateFormat("MM/dd", Locale.JAPAN).format(toto.deadline)
+        return GameListUiState.Title(toto.number, listOfNotNull(date, deadlineTime).joinToString(" "))
     }
 
     private fun hasRanking(homeRanking: Int, awayRanking: Int) =
@@ -159,6 +183,7 @@ class GameListViewModel @Inject constructor(
     }
 
     private companion object {
+        const val TAG = "GameList"
         const val AUTO_ANTICIPATION_MILLIS = 4000L
     }
 }
