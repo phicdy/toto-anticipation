@@ -1,5 +1,7 @@
 package com.phicdy.totoanticipation.domain
 
+import java.net.URLEncoder
+
 class TeamInfoMapper {
 
     /**
@@ -22,7 +24,10 @@ class TeamInfoMapper {
         "京都" -> "京都サンガF.C."
         "山口" -> "レノファ山口ＦＣ"
         "Ｙ横浜" -> "Ｙ．Ｓ．Ｃ．Ｃ．横浜"
-        "栃木" -> "栃木ＳＣ"
+        "栃木", "栃木SC" -> "栃木ＳＣ"
+        "栃木Ｃ" -> "栃木シティ"
+        "滋賀" -> "レイラック滋賀ＦＣ"
+        "高知" -> "高知ユナイテッドＳＣ"
         "琉球" -> "ＦＣ琉球"
         "長野" -> "ＡＣ長野パルセイロ"
         "藤枝" -> "藤枝ＭＹＦＣ"
@@ -66,7 +71,7 @@ class TeamInfoMapper {
         "金沢" -> "ツエーゲン金沢"
         "町田" -> "町田ゼルビア"
         "熊本" -> "ロアッソ熊本"
-        "群馬" -> "ザスパクサツ群馬"
+        "群馬" -> "ザスパ群馬"
         "横浜FC" -> "横浜ＦＣ"
         "名古屋" -> "名古屋グランパス"
         "岐阜" -> "FC岐阜"
@@ -82,7 +87,7 @@ class TeamInfoMapper {
         "北九州" -> "ギラヴァンツ北九州"
         "鳥取" -> "ガイナーレ鳥取"
         "秋田" -> "ブラウブリッツ秋田"
-        "福島" -> "福島ユナイテッドFC"
+        "福島" -> "福島ユナイテッドＦＣ"
         "Ｙ横浜" -> "Y.S.C.C."
         "藤枝" -> "藤枝MYFC"
         "相模原" -> "SC相模原"
@@ -154,6 +159,8 @@ class TeamInfoMapper {
         "岩手" -> "https://follow.yahoo.co.jp/themes/0279ed51de2c87282435"
         "八戸" -> "https://follow.yahoo.co.jp/themes/0eab583eab9c47080228"
         "いわき" -> "https://follow.yahoo.co.jp/themes/0327cd615df21a9d3109"
-        else -> ""
+        // Some teams have no theme page, show the search result of the news instead
+        else -> "https://news.yahoo.co.jp/search?p=" +
+            URLEncoder.encode(fullNameForJLeagueRanking(shrunkName).ifEmpty { shrunkName }, "UTF-8")
     }
 }
