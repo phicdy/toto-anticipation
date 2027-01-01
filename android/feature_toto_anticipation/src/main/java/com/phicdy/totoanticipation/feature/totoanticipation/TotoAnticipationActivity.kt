@@ -4,15 +4,22 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.phicdy.totoanticipation.storage.GameListStorage
+import androidx.activity.viewModels
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.phicdy.totoanticipation.ui_common.TotoAnticipationTheme
 import dagger.android.AndroidInjection
 import javax.inject.Inject
+import javax.inject.Provider
 
 class TotoAnticipationActivity : ComponentActivity() {
 
     @Inject
-    lateinit var storage: GameListStorage
+    lateinit var viewModelProvider: Provider<TotoAnticipationViewModel>
+
+    private val viewModel: TotoAnticipationViewModel by viewModels {
+        viewModelFactory { initializer { viewModelProvider.get() } }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AndroidInjection.inject(this)
@@ -23,9 +30,9 @@ class TotoAnticipationActivity : ComponentActivity() {
         setContent {
             TotoAnticipationTheme {
                 TotoAnticipationScreen(
+                    viewModel = viewModel,
                     title = title.toString(),
-                    totoNum = totoNum,
-                    games = { storage.list(totoNum) }
+                    totoNum = totoNum
                 )
             }
         }
