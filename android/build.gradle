@@ -32,8 +32,8 @@ subprojects {
         defaultConfig {
             minSdk 28
             targetSdk 37
-            versionName "0.15"
-            versionCode 18
+            versionName "0.16"
+            versionCode 19
 
             testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         }
