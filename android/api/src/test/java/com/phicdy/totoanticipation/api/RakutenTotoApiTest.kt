@@ -39,12 +39,13 @@ class RakutenTotoApiTest {
         assertThat(totoInfo!!.deadline.toString()).contains(":")
         val mapper = TeamInfoMapper()
         for (game in totoInfo.games) {
-            assertThat(mapper.fullNameForJLeagueRanking(game.homeTeam))
-                .withFailMessage("Failed to map ${game.homeTeam}")
-                .isNotBlank()
-            assertThat(mapper.fullNameForJLeagueRanking(game.awayTeam))
-                .withFailMessage("Failed to map ${game.awayTeam}")
-                .isNotBlank()
+            // Foreign teams are not mapped. J League teams never play against them in toto,
+            // so a game with only one mapped team means that a J League team is missing.
+            val isHomeMapped = mapper.fullNameForJLeagueRanking(game.homeTeam).isNotBlank()
+            val isAwayMapped = mapper.fullNameForJLeagueRanking(game.awayTeam).isNotBlank()
+            assertThat(isHomeMapped)
+                .withFailMessage("Failed to map one of ${game.homeTeam} and ${game.awayTeam}")
+                .isEqualTo(isAwayMapped)
             assertThat(game.homeRanking).isEqualTo(0)
             assertThat(game.awayRanking).isEqualTo(0)
         }

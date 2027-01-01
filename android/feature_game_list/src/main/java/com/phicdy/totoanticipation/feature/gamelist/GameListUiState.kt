@@ -7,6 +7,7 @@ data class GameListUiState(
     val isLoading: Boolean = false,
     val isListVisible: Boolean = false,
     val isEmptyVisible: Boolean = false,
+    val isErrorVisible: Boolean = false,
     val isAnticipationMenuVisible: Boolean = true,
     val isPrivacyPolicyDialogVisible: Boolean = false,
     val games: List<GameItem> = emptyList()
