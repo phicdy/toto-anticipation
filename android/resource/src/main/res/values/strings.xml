@@ -1,6 +1,13 @@
 <resources>
     <string name="app_name">toto予想</string>
     <string name="title_history">対戦成績</string>
+    <string name="head_to_head_latest">対戦成績(直近%1$d試合)</string>
+    <string name="head_to_head_at_home">%1$sホームのみ(%2$d試合)</string>
+    <string name="head_to_head_wins">%1$s %2$d勝</string>
+    <string name="head_to_head_draws">%1$d分</string>
+    <string name="head_to_head_matches">最近の試合</string>
+    <string name="head_to_head_score">%1$s %2$d - %3$d %4$s</string>
+    <string name="head_to_head_empty">対戦なし</string>
     <string name="title_home">ホーム</string>
     <string name="title_away">アウェイ</string>
     <string name="vs">vs</string>
